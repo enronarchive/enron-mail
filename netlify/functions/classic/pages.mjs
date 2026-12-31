@@ -87,15 +87,16 @@ form { margin: 0; }
 .note { color: #666666; }
 .file { background-color: #0066cc; color: #ffffff; padding: 4px 8px; text-decoration: none; line-height: 26px; }
 a.file:hover { background-color: #ff9900; color: #0066cc; }
-/* Picture buttons: one image per button, with its normal, hover and pressed states stacked */
-a.tool { display: block; width: 103px; height: 18px; }
-a.tool:hover { background-position: 0 -18px; }
-a.tool:active, a.pressed { background-position: 0 -36px; }
-a.nav { display: block; width: 133px; height: 29px; }
-a.nav:hover { background-position: 0 -29px; }
-a.nav:active { background-position: 0 -58px; }
-${['back', 'reply', 'forward', 'permalink', 'previous', 'next']
-    .map((name) => `a.${name} { background-image: url(/src/classic/${name}.gif); }`).join('\n')}
+/* Picture buttons: normal, hover and pressed states are stacked in one image, which slides
+   behind the link's window. Not a CSS background: IE6 re-requests those on every hover. */
+a.tool, a.nav { display: block; overflow: hidden; }
+a.tool { width: 103px; height: 18px; }
+a.nav { width: 133px; height: 29px; }
+a.tool:hover, a.nav:hover, a.tool:active, a.nav:active { background-color: #ffffff; } /* IE6 ignores "a:hover img" without this */
+a.tool:hover img { margin-top: -18px; }
+a.tool:active img, a.pressed img, a.pressed:hover img { margin-top: -36px; }
+a.nav:hover img { margin-top: -29px; }
+a.nav:active img { margin-top: -58px; }
 `;
 
 // Pure ASCII output: proxies that re-encode pages for old browsers can't garble it.
@@ -303,9 +304,11 @@ const SORTS = {
   subject: (m) => m.row[ROW.SUBJECT].toLowerCase(),
 };
 
-/** A picture button. The picture is the link's background, so CSS alone can swap it in IE6. */
-const pictureLink = (href, classes, width, height, label) =>
-  `<a class="${classes}" href="${href}" title="${label}"><img class="block" src="/src/spacer.gif" width="${width}" height="${height}" alt="${label}" border="0"></a>`;
+/** A picture button: `kind` sets its size, `name` its image. */
+const pictureLink = (href, kind, name, label, pressed = false) => {
+  const [width, height] = kind === 'tool' ? [103, 18] : [133, 29];
+  return `<a class="${kind}${pressed ? ' pressed' : ''}" href="${href}" title="${label}"><img class="block" src="/src/classic/${name}.gif" width="${width}" height="${height * 3}" alt="${label}" border="0"></a>`;
+};
 
 /** The folder to show: the one asked for, or else the inbox. */
 function pickFolder(folders, wanted) {
@@ -356,7 +359,7 @@ export function mailboxPage(username, mailbox, params) {
 <td valign="top" align="right" class="note" nowrap>${formatDate(row[ROW.TIME], '<br>')}</td></tr>`).join('\n');
 
   const nav = (target, name, alt) => (target >= 1 && target <= pages
-    ? pictureLink(url('mail', { ...view, page: target }), `nav ${name}`, 133, 29, alt)
+    ? pictureLink(url('mail', { ...view, page: target }), 'nav', name, alt)
     : `<img class="block" src="/src/classic/${name}_off.gif" width="133" height="29" alt="">`);
   const hidden = Object.entries(view).filter(([, v]) => v)
     .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('');
@@ -394,8 +397,8 @@ export function messagePage(username, mailbox, params, email) {
   const folder = pickFolder(folders, params.folder || email.folder);
   const back = url('mail', { username, ...view, folder });
   const permalink = !params.folder; // opened by its permalink: leave that button pressed, as the main app does
-  const tool = (name, label, href, extra = '') =>
-    `<td width="25%" align="center"><table border="0" cellspacing="0" cellpadding="0"><tr><td>${pictureLink(href, `tool ${name}${extra}`, 103, 18, label)}</td></tr></table></td>`;
+  const tool = (name, label, href, pressed = false) =>
+    `<td width="25%" align="center"><table border="0" cellspacing="0" cellpadding="0"><tr><td>${pictureLink(href, 'tool', name, label, pressed)}</td></tr></table></td>`;
   const line = (label, html, cls = '') => (html
     ? `<tr><td valign="top" width="80" class="label">${label}:</td><td valign="top" width="390"${cls && ` class="${cls}"`}>${html}</td></tr>` : '');
   const attachments = (Array.isArray(email.attachments) ? email.attachments : []).map((a, i) => {
@@ -407,7 +410,7 @@ export function messagePage(username, mailbox, params, email) {
 ${tool('back', 'Go Back', back)}
 ${tool('reply', 'Reply', '#')}
 ${tool('forward', 'Forward', '#')}
-${tool('permalink', 'Permalink', url('message', { username, id }), permalink ? ' pressed' : '')}
+${tool('permalink', 'Permalink', url('message', { username, id }), permalink)}
 </tr></table>
 <br>
 <table class="box" border="0" width="518" cellspacing="0" cellpadding="15" bgcolor="#f5f5f5"><tr><td><table class="fixed" border="0" width="486" cellspacing="0" cellpadding="4">
