@@ -55,10 +55,14 @@ form { margin: 0; }
 .home td.links, .home td.links a { font-size: 13px; font-weight: bold; color: #ffffff; }
 .home input.text { height: 15px; padding: 1px 2px; font-family: arial, helvetica, sans-serif; font-size: 13px; }
 .side td, .side a { color: #ffffff; font-size: 10px; text-decoration: none; }
-.side td.count { color: #ccddff; font-size: 9px; text-align: right; }
+.side td.hint { color: #ccddff; font-size: 9px; }
 .side td.more { text-align: center; }
 .side td.more a { color: #ff9900; }
-.side a:hover { text-decoration: underline; }
+.side a.item { display: block; width: 147px; padding: 5px 8px; }
+.side a.item:hover, .side a.current { background-color: #ff9900; }
+.side a.current { font-weight: bold; }
+.side a .count { float: right; color: #ccddff; font-size: 9px; font-weight: normal; }
+.side td.more a:hover { text-decoration: underline; }
 .side input { width: 151px; padding: 5px; border: 1px solid #004488; font-size: 10px; }
 .list { border: 1px solid #e0e0e0; }
 .list th { background-color: #0066cc; color: #ff9900; text-align: left; }
@@ -75,12 +79,23 @@ form { margin: 0; }
 .event a { color: #333333; text-decoration: none; }
 .daynumber { font-size: 13px; font-weight: bold; text-decoration: none; }
 .small { font-size: 10px; }
-.button a { color: #ffffff; font-size: 13px; text-decoration: none; }
+.button a { display: block; width: 100%; line-height: 25px; color: #ffffff; font-size: 13px; text-decoration: none; }
+.button a:hover { background-color: #ff9900; color: #ffffff; }
 .box { border: 1px solid #cccccc; }
 .label { font-weight: bold; color: #0066cc; }
 .value { font-weight: bold; color: #ff9900; }
 .note { color: #666666; }
 .file { background-color: #0066cc; color: #ffffff; padding: 4px 8px; text-decoration: none; line-height: 26px; }
+a.file:hover { background-color: #ff9900; color: #0066cc; }
+/* Picture buttons: one image per button, with its normal, hover and pressed states stacked */
+a.tool { display: block; width: 103px; height: 18px; }
+a.tool:hover { background-position: 0 -18px; }
+a.tool:active, a.pressed { background-position: 0 -36px; }
+a.nav { display: block; width: 133px; height: 29px; }
+a.nav:hover { background-position: 0 -29px; }
+a.nav:active { background-position: 0 -58px; }
+${['back', 'reply', 'forward', 'permalink', 'previous', 'next']
+    .map((name) => `a.${name} { background-image: url(/src/classic/${name}.gif); }`).join('\n')}
 `;
 
 // Pure ASCII output: proxies that re-encode pages for old browsers can't garble it.
@@ -239,14 +254,12 @@ function mailboxFrame(title, username, mailbox, folders, params, content) {
   const current = params.folder;
   const rule = `<tr><td colspan="2" height="21"><table border="0" width="163" cellspacing="0" cellpadding="0"><tr><td bgcolor="#ff9900" height="1">${spacer(163, 1)}</td></tr></table></td></tr>`;
   const between = `<tr><td colspan="2" height="3">${spacer(1, 3)}</td></tr>`;
-  const entry = (label, count = '', active = false) => {
-    const colour = active ? ' bgcolor="#ff9900"' : '';
-    return `<tr><td width="107" style="padding:5px 0 5px 8px"${colour}>${active ? `<b>${label}</b>` : label}</td>
-<td class="count" width="40" style="padding:5px 8px 5px 0"${colour}>${count}</td></tr>${between}`;
-  };
+  const entry = (href, label, count = '', extra = '') => `<tr><td colspan="2"><a class="item${extra}" href="${href}">${
+    count && `<span class="count">${count}</span>`}${label}</a></td></tr>${between}`;
   const folder = (name) => entry(
-    `<a href="${url('mail', { username, folder: name, all: params.all })}" title="${esc(name)}">${esc(name === CALENDAR ? 'Calendar' : folderLeaf(name))}</a>`,
-    `(${folders.get(name).length})`, name === current,
+    url('mail', { username, folder: name, all: params.all }),
+    esc(name === CALENDAR ? 'Calendar' : folderLeaf(name)),
+    `(${folders.get(name).length})`, name === current ? ' current' : '',
   );
   const extra = regular.length - FOLDERS_SHOWN;
   const expanded = extra <= 0 || params.all || regular.indexOf(current) >= FOLDERS_SHOWN;
@@ -263,17 +276,17 @@ ${pin}
 <tr><td width="115" height="1">${spacer(115, 1)}</td><td width="48">${spacer(48, 1)}</td></tr>
 <tr><td colspan="2" height="38" valign="middle"><b style="font-size:12px">WebMail: ${esc(mailboxTitle(username, mailbox))}</b></td></tr>
 <tr><td colspan="2"><form action="/classic/mail" method="get"><input type="hidden" name="username" value="${esc(username)}"><input type="hidden" name="folder" value="${esc(current)}"><input type="text" name="q" value="${esc(params.q)}" title="Search emails"></form></td></tr>
-<tr><td class="count" colspan="2" height="22" style="text-align:left">Type and press Enter to search</td></tr>
-${entry('Compose')}
+<tr><td class="hint" colspan="2" height="22">Type and press Enter to search</td></tr>
+${entry('#', 'Compose')}
 ${rule}
 ${special.map(folder).join('\n')}
 <tr><td colspan="2" height="24"><b>Folders</b></td></tr>
 ${(expanded ? regular : regular.slice(0, FOLDERS_SHOWN)).map(folder).join('\n')}
 ${toggle ? rule + toggle : ''}
 ${rule}
-${entry(`<a href="${url('search', { username })}">Comprehensive Search</a>`)}
-${entry('<a href="mailto:webmailhelp@enroncorp.com">Help</a>')}
-${entry('<a href="/classic/">Log Off</a>')}
+${entry(url('search', { username }), 'Comprehensive Search')}
+${entry('mailto:webmailhelp@enroncorp.com', 'Help')}
+${entry('/classic/', 'Log Off')}
 </table></td>
 <td width="7">${spacer(7, 1)}</td></tr></table><br></td>
 ${pin}
@@ -289,6 +302,10 @@ const SORTS = {
   from: (m) => m.row[ROW.FROM].toLowerCase(),
   subject: (m) => m.row[ROW.SUBJECT].toLowerCase(),
 };
+
+/** A picture button. The picture is the link's background, so CSS alone can swap it in IE6. */
+const pictureLink = (href, classes, width, height, label) =>
+  `<a class="${classes}" href="${href}" title="${label}"><img class="block" src="/src/spacer.gif" width="${width}" height="${height}" alt="${label}" border="0"></a>`;
 
 /** The folder to show: the one asked for, or else the inbox. */
 function pickFolder(folders, wanted) {
@@ -339,8 +356,8 @@ export function mailboxPage(username, mailbox, params) {
 <td valign="top" align="right" class="note" nowrap>${formatDate(row[ROW.TIME], '<br>')}</td></tr>`).join('\n');
 
   const nav = (target, name, alt) => (target >= 1 && target <= pages
-    ? `<a href="${url('mail', { ...view, page: target })}"><img src="/src/classic/${name}_on.gif" width="133" height="29" alt="${alt}" border="0"></a>`
-    : `<img src="/src/classic/${name}_off.gif" width="133" height="29" alt="">`);
+    ? pictureLink(url('mail', { ...view, page: target }), `nav ${name}`, 133, 29, alt)
+    : `<img class="block" src="/src/classic/${name}_off.gif" width="133" height="29" alt="">`);
   const hidden = Object.entries(view).filter(([, v]) => v)
     .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('');
 
@@ -352,7 +369,7 @@ ${messages.length ? `<table class="fixed list" border="0" width="518" cellspacin
 ${rows}
 </table>
 <br>
-<div align="center">${nav(number - 1, 'previous', 'Previous')} &nbsp; ${nav(number + 1, 'next', 'Next')}
+<div align="center"><table border="0" cellspacing="0" cellpadding="4"><tr><td>${nav(number - 1, 'previous', 'Previous')}</td><td>${nav(number + 1, 'next', 'Next')}</td></tr></table>
 <form action="/classic/mail" method="get">${hidden}
 <span class="note">Page ${number} of ${pages} (${messages.length} emails)</span> &nbsp; <input type="text" name="page" size="6" title="Type a page number and press Enter"></form></div>`
     : '<p align="center" class="note"><i>No emails found</i></p>'}`;
@@ -376,7 +393,9 @@ export function messagePage(username, mailbox, params, email) {
   const folders = collect(mailbox);
   const folder = pickFolder(folders, params.folder || email.folder);
   const back = url('mail', { username, ...view, folder });
-  const button = (name, alt) => `<img src="/src/classic/${name}_off.gif" width="103" height="18" alt="${alt}" border="0">`;
+  const permalink = !params.folder; // opened by its permalink: leave that button pressed, as the main app does
+  const tool = (name, label, href, extra = '') =>
+    `<td width="25%" align="center"><table border="0" cellspacing="0" cellpadding="0"><tr><td>${pictureLink(href, `tool ${name}${extra}`, 103, 18, label)}</td></tr></table></td>`;
   const line = (label, html, cls = '') => (html
     ? `<tr><td valign="top" width="80" class="label">${label}:</td><td valign="top" width="390"${cls && ` class="${cls}"`}>${html}</td></tr>` : '');
   const attachments = (Array.isArray(email.attachments) ? email.attachments : []).map((a, i) => {
@@ -385,10 +404,10 @@ export function messagePage(username, mailbox, params, email) {
   });
 
   const content = `<table border="0" width="518" cellspacing="0" cellpadding="0"><tr>
-<td width="25%" align="center"><a href="${back}">${button('back', 'Go Back')}</a></td>
-<td width="25%" align="center">${button('reply', 'Reply')}</td>
-<td width="25%" align="center">${button('forward', 'Forward')}</td>
-<td width="25%" align="center"><a href="${url('message', { username, id })}">${button('permalink', 'Permalink')}</a></td>
+${tool('back', 'Go Back', back)}
+${tool('reply', 'Reply', '#')}
+${tool('forward', 'Forward', '#')}
+${tool('permalink', 'Permalink', url('message', { username, id }), permalink ? ' pressed' : '')}
 </tr></table>
 <br>
 <table class="box" border="0" width="518" cellspacing="0" cellpadding="15" bgcolor="#f5f5f5"><tr><td><table class="fixed" border="0" width="486" cellspacing="0" cellpadding="4">

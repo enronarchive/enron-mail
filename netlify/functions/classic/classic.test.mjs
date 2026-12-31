@@ -66,7 +66,7 @@ test('login, mailbox, search and message pages', async (t) => {
   assert.match(inbox.body, /Subject 1/);
   assert.match(inbox.body, /&lt;script&gt;x/);
   assert.doesNotMatch(inbox.body, /<script|Subject 2/);
-  assert.match(inbox.body, />Calendar<\/a><\/td>\s*<td class="count"[^>]*>\(1\)</);
+  assert.match(inbox.body, /<span class="count">\(1\)<\/span>Calendar</);
   assert.match((await open('mail?username=lay-k&folder=calendar&view=day&date=2001-10-16')).body, /12:00 PM: <a[^>]*>Subject 2/);
   assert.match((await open('mail?username=lay-k&q=subject')).body, /1 result found/);
   assert.match((await open('mail?username=lay-k&folder=*&q=subject')).body, /2 results found/);
@@ -79,6 +79,8 @@ test('login, mailbox, search and message pages', async (t) => {
   assert.ok(calls[0].range);
   assert.match(message.body, /<p>Hi<\/p>caf&#233;/);
   assert.doesNotMatch(message.body, /[^\x00-\x7f]/);
+  assert.match(message.body, /class="tool permalink pressed"/);
+  assert.doesNotMatch((await open('message?username=lay-k&id=2.0&folder=x/Inbox')).body, /pressed"/);
   assert.match(message.body, /Oct 16, 2001 \| 12:00 PM/);
   assert.doesNotMatch(message.body, /onclick|bad\(\)/);
 
