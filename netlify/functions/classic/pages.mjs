@@ -525,7 +525,7 @@ ${gap2(8)}
     return render(`${status(step, `${plural(count, 'match', 'matches')} so far`)}
 <div align="center"><table class="box" border="0" width="302" cellspacing="0" cellpadding="0"><tr><td height="12"><table border="0" width="${width}" cellspacing="0" cellpadding="0"><tr><td bgcolor="#ff9900">${spacer(width, 12)}</td></tr></table></td></tr></table>
 <p class="note"><a href="${again}">Continue</a> if this page does not reload by itself.</p></div>`,
-    `<meta http-equiv="refresh" content="0;url=${again}">\n`);
+    `<meta http-equiv="refresh" content="1;url=${again}">\n`);
   }
 
   const found = `${stop && !outcome.finished ? 'Search cancelled. ' : ''}Found ${calendar
