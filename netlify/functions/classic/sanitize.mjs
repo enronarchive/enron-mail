@@ -49,3 +49,16 @@ export function cleanBody(html) {
   parser.end(html || '');
   return out;
 }
+
+/** The readable text of an email body, on one line. */
+export function plainText(html) {
+  let out = '';
+  let dropped = 0;
+  const parser = new Parser({
+    onopentag(name) { if (DROPPED.has(name)) dropped++; },
+    ontext(text) { if (!dropped) out += text; },
+    onclosetag(name) { if (DROPPED.has(name)) dropped--; },
+  }, { decodeEntities: true });
+  parser.end(html || '');
+  return out.replace(/\s+/g, ' ').trim();
+}

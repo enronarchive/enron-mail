@@ -16,6 +16,12 @@ export const formatTime = (time) => timeFormat.format(time).replace(/\s/g, ' ');
 export const formatDate = (time, separator) =>
   (hasDate(time) ? `${dateFormat.format(time)}${separator}${formatTime(time)}` : 'No date');
 
+/** Timestamp at which a local YYYY-MM-DD day starts. */
+export function dayStart(day) {
+  const winter = Date.parse(`${day}T06:00:00Z`); // midnight in standard time, 1 AM in summer
+  return localParts(winter).hour === 1 ? winter - 3600000 : winter;
+}
+
 /** Local day as YYYY-MM-DD, and hour, of a timestamp. */
 export function localParts(time) {
   const parts = Object.fromEntries(partsFormat.formatToParts(time).map(({ type, value }) => [type, value]));

@@ -17,7 +17,7 @@ const memoryStore = new Map(); // stands in for Netlify Blobs when run locally
 export const ROW = { START: 0, LENGTH: 1, TIME: 2, FROM: 3, SUBJECT: 4, FOLDER: 5, SEARCH: 6, ATTACHMENTS: 7 };
 
 let store;
-function getIndexStore() {
+export function getIndexStore() {
   if (store) return store;
   try {
     store = getStore({ name: 'classic-index', consistency: 'strong' });
@@ -25,7 +25,11 @@ function getIndexStore() {
     if (error.name !== 'MissingBlobsEnvironmentError') throw error;
     store = {
       get: async (key) => memoryStore.get(key) ?? null,
-      setJSON: async (key, value) => { memoryStore.set(key, value); },
+      setJSON: async (key, value) => { memoryStore.set(key, structuredClone(value)); },
+      delete: async (key) => { memoryStore.delete(key); },
+      list: async ({ prefix }) => ({
+        blobs: [...memoryStore.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })),
+      }),
     };
   }
   return store;
@@ -102,18 +106,40 @@ export function buildPartIndex(buf, etag) {
   return { etag, folders, rows };
 }
 
-async function fetchPart(mailbox, part) {
+async function downloadPart(mailbox, part) {
   const response = await fetch(partUrl(mailbox, part));
-  if (response.status === 404 && part > 1) return { etag: null, folders: [], rows: [] };
+  if (response.status === 404 && part > 1) return { buf: Buffer.alloc(0), etag: null };
   if (!response.ok) throw new Error(`Mailbox download failed (HTTP ${response.status})`);
-  const buf = Buffer.from(await response.arrayBuffer());
-  const index = buildPartIndex(buf, response.headers.get('etag'));
+  return { buf: Buffer.from(await response.arrayBuffer()), etag: response.headers.get('etag') };
+}
+
+function indexPart(buf, etag, part) {
+  const index = buildPartIndex(buf, etag);
   if (part === 1) {
     // The total sits at one end of the file or the other, outside the messages.
     const edges = buf.toString('utf8', 0, 4096) + buf.toString('utf8', Math.max(0, buf.length - 4096));
     index.totalParts = Number(/"total_parts"\s*:\s*(\d+)/.exec(edges)?.[1] || 1);
   }
   return index;
+}
+
+const fetchPart = async (mailbox, part) => {
+  const { buf, etag } = await downloadPart(mailbox, part);
+  return indexPart(buf, etag, part);
+};
+
+/** One part's index, plus the raw file itself when asked for. */
+export async function readPart(mailbox, part, withFile) {
+  const blobs = getIndexStore();
+  const [saved, file] = await Promise.all([
+    blobs.get(partKey(mailbox, part), { type: 'json' }),
+    withFile ? downloadPart(mailbox, part) : null,
+  ]);
+  if (saved && (!file || file.etag === saved.etag)) return { index: saved, buf: file?.buf };
+  const { buf, etag } = file ?? (await downloadPart(mailbox, part));
+  const index = indexPart(buf, etag, part);
+  await blobs.setJSON(partKey(mailbox, part), index);
+  return { index, buf };
 }
 
 /**

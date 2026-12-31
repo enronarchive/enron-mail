@@ -26,7 +26,7 @@ const monthTitle = (day) => `${MONTHS[toDate(day).getUTCMonth()]} ${day.slice(0,
 const dayTitle = (day) => `${MONTHS[toDate(day).getUTCMonth()]} ${toDate(day).getUTCDate()}`;
 const hourTitle = (hour) => `${hour % 12 || 12}:00 ${hour < 12 ? 'AM' : 'PM'}`;
 
-function parseDay(value) {
+export function parseDay(value) {
   if (!/^(19|20)\d\d-\d\d-\d\d$/.test(value)) return null;
   const date = toDate(value);
   return !Number.isNaN(date.getTime()) && toDay(date) === value ? value : null;

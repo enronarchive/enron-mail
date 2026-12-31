@@ -83,7 +83,7 @@ legal.html                 # Legal notices
 
 ## Classic Version
 
-`/classic/` serves plain HTML pages for browsers that can't run the main app, such as Internet Explorer 6. It covers login, folders, message lists, messages, attachments and search within a mailbox.
+`/classic/` serves plain HTML pages for browsers that can't run the main app, such as Internet Explorer 6. It covers login, folders, message lists, messages, attachments, calendars and both searches.
 
 - Pages are built by the Netlify function in `netlify/functions/classic/`.
 - The first visit to a mailbox builds a small index of its messages, which is kept in Netlify Blobs. Large mailboxes show a progress page while this runs.

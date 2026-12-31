@@ -70,7 +70,6 @@ test('login, mailbox, search and message pages', async (t) => {
   assert.match((await open('mail?username=lay-k&folder=calendar&view=day&date=2001-10-16')).body, /12:00 PM: <a[^>]*>Subject 2/);
   assert.match((await open('mail?username=lay-k&q=subject')).body, /1 result found/);
   assert.match((await open('mail?username=lay-k&folder=*&q=subject')).body, /2 results found/);
-  assert.match((await open('search?username=lay-k')).body, /value="lay-k" selected/);
   assert.match((await open('mail?username=lay-k&q=zzz')).body, /0 results/);
 
   calls.length = 0;
@@ -141,4 +140,37 @@ test('calendar views', () => {
   assert.match(show({ view: 'month', date: '2001-01-05' }), /No entries in this month\.[\s\S]*Next: May 10, 2001/);
   assert.match(show({ view: 'month', date: '2001-02-31' }), /2001/); // impossible dates fall back
   assert.match(calendarView([], {}, urls), /No entries/);
+});
+
+test('searches message text, dates, attachments and calendars', async (t) => {
+  const at = (n, date, extra) => email(n, { date, ...extra });
+  mockDataset(t, {
+    'allen-p/index.json': JSON.stringify({ total_parts: 2, emails: [
+      at(1, '2001-01-10T12:00:00-06:00', { body: '<p>The <b>Raptor</b> hedge &amp; more</p><style>hidden</style>' }),
+      at(2, '2001-03-01T23:30:00-06:00', { subject: 'Raptor <now>' }),
+      at(3, '2001-02-01T12:00:00-06:00', { attachments: [{ filename: 'raptor.xls' }] }),
+      at(4, '2002-11-30T05:00:00-03:00', { folder: 'x/Calendar', subject: 'raptor meeting' }),
+    ] }),
+    'allen-p/index-part-2.json': JSON.stringify({ emails: [at(5, '2000-05-01T12:00:00-05:00', { to: [{ name: 'Raptor Team', email: '' }] })] }),
+    'arnold-j/index.json': JSON.stringify({ emails: [at(6, '2001-06-01T12:00:00-05:00', { body: 'raptor too' })] }),
+  });
+  const find = async (query) => (await open(`search?${query}`)).body;
+
+  const one = await find('q=raptor&m=0');
+  assert.match(one, /Found 3 results/);
+  assert.match(one, /The <span class="hit">Raptor<\/span> hedge &amp; more/);
+  assert.ok(one.indexOf('&lt;now&gt;') < one.indexOf('hedge')); // newest first
+  assert.match(await find('q=raptor&m=0&m=1'), /Found 4 results/);
+  assert.match(await find('q=raptor&m=0&files=1'), /Found 4 results/);
+  assert.match(await find('q=raptor+hedge&m=0'), /Found 1 result</);
+  assert.match(await find('q=hidden&m=0'), /No results found/);
+  assert.match(await find('q=&from=03/01/2001&to=3/1/2001&m=0'), /Found 1 result</);
+  assert.match(await find('q=raptor&m=0&type=calendar'), /Found 1 calendar entry[\s\S]*1 more entry has no recorded date/);
+  assert.match(await find('q=&from=13/45/2001'), /Please enter dates/);
+  assert.match(await find('q='), /Please enter a search term/);
+  assert.match(await find(''), /151 mailboxes selected/);
+
+  const link = /href="\/classic\/(message[^"]*)"/.exec(one)[1].replaceAll('&amp;', '&');
+  const message = (await open(link)).body;
+  assert.match(message, /href="\/classic\/search\?q=raptor&amp;page=1&amp;m=0|href="\/classic\/search\?q=raptor&amp;m=0&amp;page=1/);
 });
