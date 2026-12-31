@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler from './classic.mjs';
 import { buildPartIndex, findEmailRanges } from './data.mjs';
+import { calendarView } from './calendar.mjs';
 import { changelogPage } from './pages.mjs';
 import { cleanBody } from './sanitize.mjs';
 
@@ -66,7 +67,7 @@ test('login, mailbox, search and message pages', async (t) => {
   assert.match(inbox.body, /&lt;script&gt;x/);
   assert.doesNotMatch(inbox.body, /<script|Subject 2/);
   assert.match(inbox.body, />Calendar<\/a><\/td>\s*<td class="count"[^>]*>\(1\)</);
-  assert.match((await open('mail?username=lay-k&folder=calendar')).body, /Subject 2/);
+  assert.match((await open('mail?username=lay-k&folder=calendar&view=day&date=2001-10-16')).body, /12:00 PM: <a[^>]*>Subject 2/);
   assert.match((await open('mail?username=lay-k&q=subject')).body, /1 result found/);
   assert.match((await open('mail?username=lay-k&folder=*&q=subject')).body, /2 results found/);
   assert.match((await open('search?username=lay-k')).body, /value="lay-k" selected/);
@@ -110,4 +111,32 @@ test('renders the changelog', () => {
   const body = changelogPage('# Changelog\n---\n### Version 1\n**ADDED**\n\n- One `a<b`\n- Two\n');
   assert.match(body, /<ul><li>One <tt>a&lt;b<\/tt><\/li>\n<li>Two<\/li>/);
   assert.match(body, /<b>ADDED<\/b>/);
+});
+
+test('calendar views', () => {
+  const entry = (time, subject, id) => ({ row: [0, 0, Date.parse(time), '', subject, 0, '', 0], id });
+  const entries = [
+    entry('2001-05-31T23:30:00-05:00', 'Late <call>', '1.1'), // still May in Houston, June in UTC
+    entry('2001-05-10T09:15:00-05:00', 'Board', '1.2'), entry('2001-05-10T10:00:00-05:00', 'B', '1.3'),
+    entry('2001-05-10T11:00:00-05:00', 'C', '1.4'), entry('2001-05-10T12:00:00-05:00', 'D', '1.5'),
+    entry('2002-11-30T05:00:00-03:00', 'Undated', '1.6'),
+  ];
+  const urls = { link: (view) => `L?${new URLSearchParams(view)}`, message: (id) => `M?${id}` };
+  const show = (params) => calendarView(entries, params, urls);
+
+  const month = show({ view: 'month', date: '2001-05-10' });
+  assert.match(month, /May 2001/);
+  assert.match(month, /9:15 AM<\/b><br><a href="M\?1\.2">Board/);
+  assert.match(month, /\+1 more/);
+  assert.match(month, /Late &lt;call&gt;/);
+  assert.match(month, /1 more entry has no recorded date/);
+  assert.doesNotMatch(month, />Undated</);
+  assert.equal(month.match(/class="daynumber"/g).length, 31);
+  assert.match(month, /date=2001-04-01/);
+  assert.match(show({ view: 'week', date: '2001-05-31' }), /May 27 - June 2, 2001/);
+  assert.match(show({ view: 'day', date: '2001-05-31' }), /11:00 PM[\s\S]*11:30 PM: /);
+  assert.match(show({ view: 'schedule', date: '2001-05-01' }), /May 10, 2001[\s\S]*May 31, 2001/);
+  assert.match(show({ view: 'month', date: '2001-01-05' }), /No entries in this month\.[\s\S]*Next: May 10, 2001/);
+  assert.match(show({ view: 'month', date: '2001-02-31' }), /2001/); // impossible dates fall back
+  assert.match(calendarView([], {}, urls), /No entries/);
 });

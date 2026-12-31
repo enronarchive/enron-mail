@@ -34,7 +34,7 @@ export default async function handler(request) {
 
   try {
     let mailbox;
-    const params = Object.fromEntries(['folder', 'q', 'sort', 'dir', 'page', 'all'].map((k) => [k, get(k)]));
+    const params = Object.fromEntries(['folder', 'q', 'sort', 'dir', 'page', 'all', 'view', 'date'].map((k) => [k, get(k)]));
     if (route !== 'attachment') {
       mailbox = await loadMailbox(username);
       if (mailbox.done < mailbox.total) {

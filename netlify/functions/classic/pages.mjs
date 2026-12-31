@@ -1,6 +1,8 @@
 // HTML for the classic viewer. Everything here has to work in Internet Explorer 6:
 // HTML 4 tables and forms, CSS 1, GIF/JPEG images, and no JavaScript.
+import { calendarView } from './calendar.mjs';
 import { ROW } from './data.mjs';
+import { formatDate, hasDate } from './dates.mjs';
 import { cleanBody, esc } from './sanitize.mjs';
 
 const PER_PAGE = 50;
@@ -15,18 +17,6 @@ const url = (page, params) => {
   }
   return esc(`/classic/${page}?${query}`);
 };
-
-// Enron was in Houston. The server's own time zone would be UTC.
-const dateFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric',
-});
-const timeFormat = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit',
-});
-const formatDate = (time, separator) => (time
-  // Recent ICU puts a narrow no-break space before AM/PM, which IE6 draws as a box.
-  ? `${dateFormat.format(time)}${separator}${timeFormat.format(time).replace(/\s/g, ' ')}`
-  : 'Unknown date');
 
 const capitalize = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 const loginName = (mailbox) => mailbox.split('-').map(capitalize).join(' ');
@@ -76,6 +66,16 @@ form { margin: 0; }
 .list td { border-bottom: 1px solid #e0e0e0; }
 .list td a { font-weight: bold; text-decoration: none; }
 .list td a:visited { font-weight: normal; }
+.grid { border-top: 1px solid #cccccc; border-left: 1px solid #cccccc; }
+.grid td { border-right: 1px solid #cccccc; border-bottom: 1px solid #cccccc; }
+.grid .event { margin-top: 3px; background-color: #fffbe6; border-left: 4px solid #ff9900; }
+.grid .event td { border: 0; text-align: left; font-size: 10px; }
+.grid .line { padding: 2px 6px; }
+.event b { color: #0066cc; }
+.event a { color: #333333; text-decoration: none; }
+.daynumber { font-size: 13px; font-weight: bold; text-decoration: none; }
+.small { font-size: 10px; }
+.button a { color: #ffffff; font-size: 13px; text-decoration: none; }
 .box { border: 1px solid #cccccc; }
 .label { font-weight: bold; color: #0066cc; }
 .value { font-weight: bold; color: #ff9900; }
@@ -305,6 +305,16 @@ export function mailboxPage(username, mailbox, params) {
   const dir = ['asc', 'desc'].includes(params.dir) ? params.dir : (sort === 'date' ? 'desc' : 'asc');
 
   let messages = (current === ALL ? [...folders.values()].flat() : folders.get(current)) ?? [];
+  const undated = current === CALENDAR && params.view === 'undated';
+  if (current === CALENDAR && !q && !undated) {
+    const base = { username, folder: CALENDAR, all: params.all };
+    const calendar = calendarView(messages, params, {
+      link: (view) => url('mail', { ...base, ...view }),
+      message: (id, view) => url('message', { ...base, ...view, id }),
+    });
+    return mailboxFrame('Calendar', username, mailbox, folders, { ...params, q, folder: current }, calendar);
+  }
+  if (undated) messages = messages.filter(({ row }) => !hasDate(row[ROW.TIME]));
   if (q) {
     const term = q.toLowerCase();
     messages = messages.filter(({ row }) => row[ROW.SUBJECT].toLowerCase().includes(term)
@@ -317,7 +327,7 @@ export function mailboxPage(username, mailbox, params) {
 
   const pages = Math.max(1, Math.ceil(messages.length / PER_PAGE));
   const number = Math.min(pages, Math.max(1, parseInt(params.page, 10) || 1));
-  const view = { username, folder: current, q, sort, dir, all: params.all };
+  const view = { username, folder: current, q, sort, dir, all: params.all, view: undated ? 'undated' : '' };
 
   const heading = (key, label, width) => {
     const next = sort === key ? (dir === 'asc' ? 'desc' : 'asc') : undefined;
@@ -334,7 +344,8 @@ export function mailboxPage(username, mailbox, params) {
   const hidden = Object.entries(view).filter(([, v]) => v)
     .map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('');
 
-  const content = `${q ? `<table class="box" border="0" width="518" cellspacing="0" cellpadding="8" bgcolor="#e8f4f8"><tr><td>${messages.length} result${messages.length === 1 ? '' : 's'} found for &quot;${esc(q)}&quot;
+  const content = `${undated ? `<p><b>Calendar entries with no recorded date</b> - <a href="${url('mail', { username, folder: CALENDAR })}">Back to calendar</a></p>` : ''}
+${q ? `<table class="box" border="0" width="518" cellspacing="0" cellpadding="8" bgcolor="#e8f4f8"><tr><td>${messages.length} result${messages.length === 1 ? '' : 's'} found for &quot;${esc(q)}&quot;
 - <a href="${url('mail', { username, folder: current === ALL ? '' : current })}">Clear search</a></td></tr></table><br>` : ''}
 ${messages.length ? `<table class="fixed list" border="0" width="518" cellspacing="0" cellpadding="6">
 <tr>${heading('from', 'From', 148)}${heading('subject', 'Subject', 249)}${heading('date', 'Date', 83)}</tr>
