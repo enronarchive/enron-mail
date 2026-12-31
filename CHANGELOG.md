@@ -6,7 +6,7 @@
 
 **ADDED**
 
-- Added a classic version at `/classic/` for browsers that can't run the main app, such as Internet Explorer 6. Pages are built by a Netlify function and work without JavaScript. It includes the calendar's month, week, day and schedule views.
+- Added a classic version at `/classic/` for browsers that can't run the main app, such as Internet Explorer 6. Pages are built by a Netlify function and work without JavaScript. It includes the calendar's month, week, day and schedule views, and the comprehensive search.
 - Internet Explorer 8 and older are sent to the classic version automatically.
 
 ---
