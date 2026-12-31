@@ -8,6 +8,7 @@
 
     <body>
         <!-- this script handles the login logic-->
+            <!--[if gte IE 9]><!-->
             <script src="redirectLogic.js"> //see this file for a list of valid logins</script>
             <script>
             function getTopbarTarget() {
@@ -74,6 +75,7 @@
             window.location.href = redirectUrl;
             }
             </script>
+            <!--<![endif]-->
             
 
         <!-- this div contains the whole website-->

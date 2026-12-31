@@ -53,7 +53,7 @@ test('tolerates missing fields', () => {
 test('login, mailbox, search and message pages', async (t) => {
   const calls = mockDataset(t, {
     'lay-k/index.json': JSON.stringify({ total_parts: 2, emails: [email(1), email(2, { folder: 'x/Calendar' })] }),
-    'lay-k/index-part-2.json': JSON.stringify({ emails: [email(3, { subject: '<script>x</script>', body: '<p onclick="x()">Hi</p><script>bad()</script>', attachments: [{ path: 'attachments/a b.xls', filename: 'a b.xls', size: 2048 }] })] }),
+    'lay-k/index-part-2.json': JSON.stringify({ emails: [email(3, { subject: '<script>x</script>', body: '<p onclick="x()">Hi</p>café<script>bad()</script>', attachments: [{ path: 'attachments/a b.xls', filename: 'a b.xls', size: 2048 }] })] }),
     'lay-k/attachments/a b.xls': 'DATA',
   });
 
@@ -73,7 +73,8 @@ test('login, mailbox, search and message pages', async (t) => {
   const message = await open('message?username=lay-k&id=2.0&page=1');
   assert.equal(calls.length, 1);
   assert.ok(calls[0].range);
-  assert.match(message.body, /<p>Hi<\/p>/);
+  assert.match(message.body, /<p>Hi<\/p>caf&#233;/);
+  assert.doesNotMatch(message.body, /[^\x00-\x7f]/);
   assert.match(message.body, /Oct 16, 2001 \| 12:00 PM/);
   assert.doesNotMatch(message.body, /onclick|bad\(\)/);
 

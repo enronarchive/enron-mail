@@ -5,6 +5,7 @@
 	<title>Enron WebMail: Search</title>
 	<!--[if lt IE 9]><meta http-equiv="refresh" content="0;url=/classic/"><![endif]-->
 	<link rel="stylesheet" href="/src/mail.css" type="text/css">
+	<!--[if gte IE 9]><!-->
 	<script>
 	function getTopbarTarget() {
 		var mailbox = localStorage.getItem('enron_current_mailbox');
@@ -22,6 +23,7 @@
 
 	document.addEventListener('DOMContentLoaded', initTopbarLink);
 	</script>
+	<!--<![endif]-->
 	<style>
 	.page-container {
 		max-width: 727px;
@@ -445,6 +447,7 @@
 
 </div> <!-- page-container -->
 
+<!--[if gte IE 9]><!-->
 <script>
 	// Hardcoded list of all available mailboxes (fixed dataset)
 	let searchCancelled = false;
@@ -1008,6 +1011,7 @@ function openEmail(mailbox, emailId) {
 		init();
 	}
 </script>
+<!--<![endif]-->
 
 </body>
 </html>

@@ -37,6 +37,9 @@ body, td, th, input { font-family: verdana, arial, helvetica, sans-serif; font-s
 a { color: #0066cc; }
 a:hover { color: #ff9900; }
 img { border: 0; }
+.block { display: block; }
+.fixed { table-layout: fixed; }
+.fixed td, .fixed th { word-wrap: break-word; }
 .side, .side a { color: #ffffff; font-size: 10px; }
 .side a { text-decoration: none; }
 .side a:hover { color: #ffffff; background-color: #ff9900; }
@@ -50,7 +53,10 @@ th a { color: #ff9900; }
 .note { color: #666666; }
 `;
 
-const page = (title, body, head = '') => `<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+// Pure ASCII output: proxies that re-encode pages for old browsers can't garble it.
+const ascii = (html) => html.replace(/[^\x00-\x7f]/gu, (char) => `&#${char.codePointAt(0)};`);
+
+const page = (title, body, head = '') => ascii(`<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
@@ -60,23 +66,23 @@ ${head}<style type="text/css">${STYLE}</style>
 <body bgcolor="#ffffff">
 <div align="center">
 <table border="0" width="727" cellspacing="0" cellpadding="0">
-<tr><td><a href="/classic/"><img src="/src/topbar.jpg" width="727" height="93" border="0" alt="Enron WebMail"></a></td></tr>
+<tr><td><a href="/classic/"><img class="block" src="/src/topbar.jpg" width="727" height="93" border="0" alt="Enron WebMail"></a></td></tr>
 <tr><td>
 ${body}
 </td></tr>
-<tr><td><img src="/src/bottombar.gif" alt=""></td></tr>
+<tr><td><img class="block" src="/src/bottombar.gif" alt=""></td></tr>
 </table>
 </div>
 </body>
-</html>`;
+</html>`);
 
 export function loginPage(error = '') {
   const label = 'color:#ff9900; font-family:arial; font-weight:bold;';
   const link = 'color:#ffffff; font-family:arial; font-weight:bold;';
   return page('Login', `<table border="0" width="727" cellspacing="0" cellpadding="0">
 <tr>
-<td valign="top" width="484" bgcolor="#0066cc"><img src="/src/home_hero.gif" width="484" height="380" alt=""></td>
-<td width="1"><img src="/src/spacer.gif" width="1" height="380" alt=""></td>
+<td valign="top" width="484" bgcolor="#0066cc"><img class="block" src="/src/home_hero.gif" width="484" height="380" alt=""></td>
+<td width="1"><img class="block" src="/src/spacer.gif" width="1" height="380" alt=""></td>
 <td valign="top" width="242" bgcolor="#0066cc" align="center">
 <br><img src="/src/classic/home_existing.gif" alt="Existing users"><br><br>
 <form action="/classic/mail" method="get">
@@ -87,7 +93,7 @@ export function loginPage(error = '') {
 <input type="image" src="/src/classic/home_login.gif" alt="Log in">
 </form>
 ${error ? `<p style="${link}">${esc(error)}</p>` : ''}
-<table border="0" width="242" cellspacing="0" cellpadding="0"><tr><td bgcolor="#ffffff"><img src="/src/spacer.gif" width="242" height="1" alt=""></td></tr></table>
+<table border="0" width="242" cellspacing="0" cellpadding="0"><tr><td bgcolor="#ffffff"><img class="block" src="/src/spacer.gif" width="242" height="1" alt=""></td></tr></table>
 <br><img src="/src/classic/home_new.gif" alt="New users"><br><br>
 <a href="mailto:webmailaccess@enroncorp.com"><img src="/src/classic/home_request.gif" alt="Request access" border="0"></a>
 <br><br>
@@ -154,7 +160,7 @@ function sidebar(username, folders, groups, current, q) {
     const link = `<a href="${url('mail', { username, folder: name })}" title="${esc(name)}">${esc(label)}</a>`;
     return `<tr><td class="side"${name === current ? ' bgcolor="#ff9900"' : ''}>${link} (${folders.get(name).length})</td></tr>`;
   };
-  return `<table border="0" width="170" cellspacing="0" cellpadding="4">
+  return `<table class="fixed" border="0" width="180" cellspacing="0" cellpadding="4">
 <tr><td class="side"><font size="2"><b>WebMail: ${esc(mailboxTitle(username))}</b></font></td></tr>
 <tr><td class="side"><form action="/classic/mail" method="get" style="margin:0">
 <input type="hidden" name="username" value="${esc(username)}"><input type="hidden" name="folder" value="${esc(current)}">
@@ -216,8 +222,8 @@ export function mailboxPage(username, mailbox, params) {
 
   const content = `${q ? `<p>${messages.length} result${messages.length === 1 ? '' : 's'} found for &quot;${esc(q)}&quot;.
 <a href="${url('mail', { username, folder: current })}">Clear search</a></p>` : ''}
-${messages.length ? `<table border="0" width="525" cellspacing="0" cellpadding="5">
-<tr>${heading('from', 'From', 140)}${heading('subject', 'Subject', 285)}${heading('date', 'Date', 100)}</tr>
+${messages.length ? `<table class="fixed" border="0" width="525" cellspacing="0" cellpadding="5">
+<tr>${heading('from', 'From', 160)}${heading('subject', 'Subject', 250)}${heading('date', 'Date', 85)}</tr>
 ${rows}
 </table>
 <br>
@@ -229,7 +235,7 @@ Page ${current_page} of ${pages} (${messages.length} messages) &nbsp; <input typ
 
   return page(mailboxTitle(username), `<table border="0" width="727" cellspacing="0" cellpadding="0">
 <tr><td valign="top" width="180" bgcolor="#0066cc">${sidebar(username, folders, groups, current, q)}</td>
-<td width="11"><img src="/src/spacer.gif" width="11" height="1" alt=""></td>
+<td width="11"><img class="block" src="/src/spacer.gif" width="11" height="1" alt=""></td>
 <td valign="top" width="536"><br>${content}<br></td></tr>
 </table>`);
 }
@@ -248,7 +254,7 @@ export function messagePage(params, email) {
     `<a href="${url('attachment', { username, id, a: i })}">${esc(a.filename || a.name || 'attachment')}</a> (${Math.max(1, Math.round((a.size || 0) / 1024))} KB)`);
 
   return page(email.subject || '(No Subject)', `<br><a href="${back}"><img src="/src/classic/back_off.gif" alt="Go Back" border="0"></a><br><br>
-<table border="0" width="727" cellspacing="0" cellpadding="4" bgcolor="#f5f5f5">
+<table class="fixed" border="0" width="727" cellspacing="0" cellpadding="4" bgcolor="#f5f5f5">
 ${line('From', esc(people(email.from) || 'Unknown'), 'value')}
 ${line('To', esc(people(email.to) || 'Unknown'))}
 ${line('Cc', esc(people(email.cc)))}
@@ -257,6 +263,6 @@ ${line('Subject', esc(email.subject || '(No Subject)'), 'value')}
 ${line('Attachments', attachments.join('<br>'))}
 </table>
 <br>
-<table border="0" width="727" cellspacing="0" cellpadding="10"><tr><td>${cleanBody(email.body) || '<i>(No content)</i>'}</td></tr></table>
+<table class="fixed" border="0" width="727" cellspacing="0" cellpadding="10"><tr><td>${cleanBody(email.body) || '<i>(No content)</i>'}</td></tr></table>
 <br>`);
 }
