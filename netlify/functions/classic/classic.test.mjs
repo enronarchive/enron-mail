@@ -79,8 +79,8 @@ test('login, mailbox, search and message pages', async (t) => {
   assert.ok(calls[0].range);
   assert.match(message.body, /<p>Hi<\/p>caf&#233;/);
   assert.doesNotMatch(message.body, /[^\x00-\x7f]/);
-  assert.match(message.body, /class="tool pressed"[^>]*title="Permalink"/);
-  assert.doesNotMatch((await open('message?username=lay-k&id=2.0&folder=x/Inbox')).body, /pressed"/);
+  assert.match(message.body, /title="Permalink"[^>]*><img [^>]*style="top:-36px"/);
+  assert.doesNotMatch((await open('message?username=lay-k&id=2.0&folder=x/Inbox')).body, /style="top:-36px"/);
   assert.match(message.body, /Oct 16, 2001 \| 12:00 PM/);
   assert.doesNotMatch(message.body, /onclick|bad\(\)/);
 

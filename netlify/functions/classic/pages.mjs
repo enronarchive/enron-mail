@@ -1,5 +1,5 @@
 // HTML for the classic viewer. Everything here has to work in Internet Explorer 6:
-// HTML 4 tables and forms, CSS 1, GIF/JPEG images, and no JavaScript.
+// HTML 4 tables and forms, simple CSS and GIF/JPEG images. Nothing may depend on JavaScript.
 import { calendarView } from './calendar.mjs';
 import { ROW } from './data.mjs';
 import { formatDate, hasDate } from './dates.mjs';
@@ -87,16 +87,11 @@ form { margin: 0; }
 .note { color: #666666; }
 .file { background-color: #0066cc; color: #ffffff; padding: 4px 8px; text-decoration: none; line-height: 26px; }
 a.file:hover { background-color: #ff9900; color: #0066cc; }
-/* Picture buttons: normal, hover and pressed states are stacked in one image, which slides
-   behind the link's window. Not a CSS background: IE6 re-requests those on every hover. */
-a.tool, a.nav { display: block; overflow: hidden; }
+/* Picture buttons: see pictureLink() */
+a.tool, a.nav { display: block; position: relative; overflow: hidden; }
 a.tool { width: 103px; height: 18px; }
 a.nav { width: 133px; height: 29px; }
-a.tool:hover, a.nav:hover, a.tool:active, a.nav:active { background-color: #ffffff; } /* IE6 ignores "a:hover img" without this */
-a.tool:hover img { margin-top: -18px; }
-a.tool:active img, a.pressed img, a.pressed:hover img { margin-top: -36px; }
-a.nav:hover img { margin-top: -29px; }
-a.nav:active img { margin-top: -58px; }
+a.tool img, a.nav img { position: absolute; left: 0; top: 0; }
 `;
 
 // Pure ASCII output: proxies that re-encode pages for old browsers can't garble it.
@@ -304,10 +299,17 @@ const SORTS = {
   subject: (m) => m.row[ROW.SUBJECT].toLowerCase(),
 };
 
-/** A picture button: `kind` sets its size, `name` its image. */
+/**
+ * A picture button: `kind` sets its size, `name` its image. The image stacks the normal, hover
+ * and pressed states, and slides behind the link's window. This is the only script in these
+ * pages, and the buttons work without it. CSS can't do it reliably in IE6, which re-requests
+ * background images on every hover and doesn't dependably apply "a:hover img" rules.
+ */
 const pictureLink = (href, kind, name, label, pressed = false) => {
   const [width, height] = kind === 'tool' ? [103, 18] : [133, 29];
-  return `<a class="${kind}${pressed ? ' pressed' : ''}" href="${href}" title="${label}"><img class="block" src="/src/classic/${name}.gif" width="${width}" height="${height * 3}" alt="${label}" border="0"></a>`;
+  const rest = pressed ? 2 : 0;
+  const show = (state) => `this.firstChild.style.top='${-state * height}px'`;
+  return `<a class="${kind}" href="${href}" title="${label}" onmouseover="${show(pressed ? 2 : 1)}" onmouseout="${show(rest)}" onmousedown="${show(2)}" onmouseup="${show(pressed ? 2 : 1)}"><img src="/src/classic/${name}.gif" style="top:${-rest * height}px" width="${width}" height="${height * 3}" alt="${label}" border="0"></a>`;
 };
 
 /** The folder to show: the one asked for, or else the inbox. */
