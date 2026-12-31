@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler from './classic.mjs';
 import { buildPartIndex, findEmailRanges } from './data.mjs';
+import { changelogPage } from './pages.mjs';
 import { cleanBody } from './sanitize.mjs';
 
 const email = (n, extra = {}) => ({
@@ -64,9 +65,11 @@ test('login, mailbox, search and message pages', async (t) => {
   assert.match(inbox.body, /Subject 1/);
   assert.match(inbox.body, /&lt;script&gt;x/);
   assert.doesNotMatch(inbox.body, /<script|Subject 2/);
-  assert.match(inbox.body, /Calendar<\/a> \(1\)/);
+  assert.match(inbox.body, />Calendar<\/a><\/td>\s*<td class="count"[^>]*>\(1\)</);
   assert.match((await open('mail?username=lay-k&folder=calendar')).body, /Subject 2/);
   assert.match((await open('mail?username=lay-k&q=subject')).body, /1 result found/);
+  assert.match((await open('mail?username=lay-k&folder=*&q=subject')).body, /2 results found/);
+  assert.match((await open('search?username=lay-k')).body, /value="lay-k" selected/);
   assert.match((await open('mail?username=lay-k&q=zzz')).body, /0 results/);
 
   calls.length = 0;
@@ -101,4 +104,10 @@ test('strips anything active from message bodies', () => {
     assert.doesNotMatch(result, /<(?!\/?(?:a|b|p|br)\b)/, dirty);
     if (!dirty.startsWith('<svg') && !dirty.startsWith('<textarea')) assert.equal(result, clean);
   }
+});
+
+test('renders the changelog', () => {
+  const body = changelogPage('# Changelog\n---\n### Version 1\n**ADDED**\n\n- One `a<b`\n- Two\n');
+  assert.match(body, /<ul><li>One <tt>a&lt;b<\/tt><\/li>\n<li>Two<\/li>/);
+  assert.match(body, /<b>ADDED<\/b>/);
 });

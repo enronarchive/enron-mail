@@ -2,7 +2,9 @@
 // Internet Explorer 6. No redirects and no cookies: state lives in the URL.
 import { fetchAttachment, loadMailbox, loadMessage } from './data.mjs';
 import { MAILBOXES } from './mailboxes.mjs';
-import { errorPage, loginPage, mailboxPage, messagePage, progressPage } from './pages.mjs';
+import {
+  changelogPage, errorPage, loginPage, mailboxPage, messagePage, progressPage, searchPage,
+} from './pages.mjs';
 
 export const config = { path: ['/classic', '/classic/*'] };
 
@@ -20,18 +22,26 @@ export default async function handler(request) {
   const get = (name) => searchParams.get(name) ?? '';
 
   if (route === '') return html(loginPage(), 200, CACHED);
+  if (route === 'search') return html(searchPage(MAILBOXES, get('username')), 200, CACHED);
+  if (route === 'changelog') {
+    const file = await fetch(new URL('/CHANGELOG.md', request.url));
+    return file.ok ? html(changelogPage(await file.text()), 200, CACHED) : html(errorPage('Changelog not available.'), 502);
+  }
   if (!['mail', 'message', 'attachment'].includes(route)) return html(errorPage('Page not found.'), 404);
 
   const username = get('username').trim().toLowerCase().replace(/@enron\.com$/, '');
-  if (!MAILBOXES.has(username)) return html(loginPage('Unknown username. Try lay-k or skilling-j.'));
+  if (!MAILBOXES.has(username)) return html(loginPage('Unknown username. Try lay-k.'));
 
   try {
-    if (route === 'mail') {
-      const mailbox = await loadMailbox(username);
-      const params = Object.fromEntries(['folder', 'q', 'sort', 'dir', 'page'].map((k) => [k, get(k)]));
-      if (mailbox.done < mailbox.total) return html(progressPage(username, mailbox.done, mailbox.total, params));
-      return html(mailboxPage(username, mailbox, params), 200, CACHED);
+    let mailbox;
+    const params = Object.fromEntries(['folder', 'q', 'sort', 'dir', 'page', 'all'].map((k) => [k, get(k)]));
+    if (route !== 'attachment') {
+      mailbox = await loadMailbox(username);
+      if (mailbox.done < mailbox.total) {
+        return html(progressPage(username, mailbox.done, mailbox.total, route, { ...params, id: get('id') }));
+      }
     }
+    if (route === 'mail') return html(mailboxPage(username, mailbox, params), 200, CACHED);
 
     const [, part, row] = /^(\d{1,3})\.(\d{1,7})$/.exec(get('id')) ?? [];
     const email = part ? await loadMessage(username, Number(part), Number(row)) : null;
@@ -39,10 +49,7 @@ export default async function handler(request) {
       return html(errorPage('Message not found. Open it again from the mailbox.', `/classic/mail?username=${username}`), 404);
     }
 
-    if (route === 'message') {
-      const params = Object.fromEntries(['id', 'folder', 'q', 'sort', 'dir', 'page'].map((k) => [k, get(k)]));
-      return html(messagePage({ ...params, username }, email), 200, CACHED);
-    }
+    if (route === 'message') return html(messagePage(username, mailbox, { ...params, id: get('id') }, email), 200, CACHED);
 
     const attachment = email.attachments?.[get('a')];
     const file = attachment?.path ? await fetchAttachment(username, attachment.path) : null;
