@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler from './classic.mjs';
 import { buildPartIndex, findEmailRanges } from './data.mjs';
-import { cleanBody } from './pages.mjs';
+import { cleanBody } from './sanitize.mjs';
 
 const email = (n, extra = {}) => ({
   id: `id${n}`, subject: `Subject ${n}`, date: '2001-10-16T12:00:00-05:00', folder: 'x/Inbox',
@@ -85,6 +85,19 @@ test('login, mailbox, search and message pages', async (t) => {
 });
 
 test('strips anything active from message bodies', () => {
-  const clean = cleanBody('<title>T</title><a href="javascript:x()">a</a><img src="http://x/y.gif"><p style="width:expression(x())">b</p><iframe src="x"></iframe>');
-  assert.equal(clean, '<a>a</a><p>b</p>');
+  for (const [dirty, clean] of [
+    ['<title>T</title><a href="javascript:x()">a</a><img src="http://x/y.gif">', '<a>a</a>'],
+    ['<a href=" java&#9;script:x()">a</a><a href="&#1;javascript:x()">b</a>', '<a>a</a><a>b</a>'],
+    ['<a href="http://x/?a=1&amp;b=&quot; onclick=&quot;x()">a</a>', '<a href="http://x/?a=1&amp;b=&quot; onclick=&quot;x()">a</a>'],
+    ['<p style="width:expression(x())" onclick="x()">b</p><iframe src="x"></iframe>', '<p>b</p>'],
+    ['&lt;script&gt;x()&lt;/script&gt;', '&lt;script&gt;x()&lt;/script&gt;'],
+    ['<textarea></textarea/><script>x()</script>ok', 'ok'],
+    ['<svg><style><p title="</style><script>x()</script>">', '&quot;&gt;'],
+    ['<!--[if IE]><script>x()</script><![endif]-->ok', 'ok'],
+    ['<constructor>x</constructor><b>one<br>two', 'x<b>one<br>two</b>'],
+  ]) {
+    const result = cleanBody(dirty);
+    assert.doesNotMatch(result, /<(?!\/?(?:a|b|p|br)\b)/, dirty);
+    if (!dirty.startsWith('<svg') && !dirty.startsWith('<textarea')) assert.equal(result, clean);
+  }
 });

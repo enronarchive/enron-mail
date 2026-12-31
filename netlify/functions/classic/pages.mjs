@@ -1,15 +1,11 @@
 // HTML for the classic viewer. Everything here has to work in Internet Explorer 6:
 // HTML 4 tables and forms, CSS 1, GIF/JPEG images, and no JavaScript.
-import sanitizeHtml from 'sanitize-html';
 import { ROW } from './data.mjs';
+import { cleanBody, esc } from './sanitize.mjs';
 
 const PER_PAGE = 50;
 const CALENDAR = 'calendar';
 const SPECIAL = ['inbox', 'sent items', 'sent', 'all documents', 'all mail', 'all items'];
-
-export const esc = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const url = (page, params) => {
   const query = new URLSearchParams();
@@ -237,23 +233,6 @@ Page ${current_page} of ${pages} (${messages.length} messages) &nbsp; <input typ
 <td valign="top" width="536"><br>${content}<br></td></tr>
 </table>`);
 }
-
-// Rebuilds the markup from an allowlist. No style attributes: IE6 runs script in CSS.
-const SANITIZE = {
-  allowedTags: ['a', 'b', 'i', 'u', 'em', 'strong', 'font', 'p', 'br', 'hr', 'div', 'span', 'center', 'pre', 'tt',
-    'code', 'blockquote', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
-    'caption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'sub', 'sup', 'small', 'big', 'strike'],
-  allowedAttributes: {
-    a: ['href'], font: ['color', 'size', 'face'], p: ['align'], div: ['align'], ol: ['type', 'start'],
-    table: ['border', 'cellpadding', 'cellspacing', 'bgcolor', 'align', 'width'],
-    tr: ['align', 'valign', 'bgcolor'], td: ['align', 'valign', 'bgcolor', 'colspan', 'rowspan', 'width'],
-    th: ['align', 'valign', 'bgcolor', 'colspan', 'rowspan', 'width'],
-  },
-  allowedSchemes: ['http', 'https', 'ftp', 'mailto'],
-  allowProtocolRelative: false,
-  nonTextTags: ['script', 'style', 'title', 'textarea', 'option', 'noscript'],
-};
-export const cleanBody = (html) => sanitizeHtml(html || '', SANITIZE);
 
 const people = (value) => (Array.isArray(value) ? value : value ? [value] : [])
   .map((p) => p.name || p.email).filter(Boolean).join('; ');
