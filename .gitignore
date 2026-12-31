@@ -20,3 +20,5 @@ mail/*
 !mail/index.html
 !mail/mailbox-app.js
 !mail/calendar-app.js
+# Node dependencies (installed by Netlify)
+node_modules/

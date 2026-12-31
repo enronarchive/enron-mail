@@ -81,6 +81,15 @@ legal.html                 # Legal notices
 - Attachment file requests under `/mail/:mailbox/attachments/*` are also redirected to the same dataset.
 - This repository is now focused on viewer app code and static assets, while mailbox payload data is hosted externally.
 
+## Classic Version
+
+`/classic/` serves plain HTML pages for browsers that can't run the main app, such as Internet Explorer 6. It covers login, folders, message lists, messages, attachments, calendars and both searches.
+
+- Pages are built by the Netlify function in `netlify/functions/classic/`.
+- The first visit to a mailbox builds a small index of its messages, which is kept in Netlify Blobs. Large mailboxes show a progress page while this runs.
+- Netlify only serves HTTPS, so very old browsers need a proxy such as [WebOne](https://github.com/atauenis/webone).
+- Run the tests with `npm install` and `npm test`.
+
 ## Getting Started
 
 Visit the live site at https://mail.enroncorp.com

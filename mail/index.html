@@ -4,7 +4,9 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Enron WebMail: Mailbox</title>
+	<!--[if lt IE 9]><meta http-equiv="refresh" content="0;url=/classic/"><![endif]-->
 	<link rel="stylesheet" href="/src/mail.css" type="text/css">
+	<!--[if gte IE 9]><!-->
 	<script>
 	function getTopbarTarget() {
 		var mailbox = localStorage.getItem('enron_current_mailbox');
@@ -22,6 +24,7 @@
 
 	document.addEventListener('DOMContentLoaded', initTopbarLink);
 	</script>
+	<!--<![endif]-->
 	<style>
 	.menuimage {
 		cursor: pointer;
@@ -534,7 +537,9 @@
 </div>
 
 
+<!--[if gte IE 9]><!-->
 <script src="mailbox-app.js?v=39"></script>
+<!--<![endif]-->
 <!-- calendar-app.js will be loaded dynamically when needed -->
 
 </body>

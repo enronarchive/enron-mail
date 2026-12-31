@@ -2,10 +2,13 @@
 
     <head>
     <title>Enron WebMail</title>
+    <!-- old Internet Explorer can't run this app; send it to the server-rendered version -->
+    <!--[if lt IE 9]><meta http-equiv="refresh" content="0;url=/classic/"><![endif]-->
     </head>
 
     <body>
         <!-- this script handles the login logic-->
+            <!--[if gte IE 9]><!-->
             <script src="redirectLogic.js"> //see this file for a list of valid logins</script>
             <script>
             function getTopbarTarget() {
@@ -72,6 +75,7 @@
             window.location.href = redirectUrl;
             }
             </script>
+            <!--<![endif]-->
             
 
         <!-- this div contains the whole website-->
@@ -103,13 +107,13 @@
                             <td valign="top" style="background: #0066cc;">
                                 <br>
                                 <div align="center"><img src="src/home_existing.png"><br><br>
-                                <form id="redirectForm" onsubmit="handleFormSubmit(event)">
+                                <form id="redirectForm" action="/classic/mail" method="get" onsubmit="handleFormSubmit(event)">
                                     <label style="color:#ff9900; font-family: arial;" for="username"><b>Username</b></label><br>
                                     <nobr><input type="text" id="username" name="username" required size="10">
                                     <span style="color: white; font-family: arial;">@enron.com</span><br><br></nobr>
                                     
                                     <label style="color:#ff9900; font-family: arial;" for="password"><b>Password</b></label><br>
-                                    <input type="password" id="password" name="password" required size="25"><br><br>
+                                    <input type="password" id="password" required size="25"><br><br>
                                     
                                     <input type="image" src="/src/home_login.png" alt="Submit"></div>
                                   </form>

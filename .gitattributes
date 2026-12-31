@@ -1,3 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 *.json filter=lfs diff=lfs merge=lfs -text
+# npm must be able to read these, so keep them out of LFS
+package.json !filter !diff !merge text=auto
+package-lock.json !filter !diff !merge text=auto

@@ -3,6 +3,7 @@
 <head>
     <title>Enron WebMail: Changelog</title>
     <LINK REL=stylesheet HREF="/src/mail.css" TYPE="text/css">
+    <!--[if gte IE 9]><!-->
     <script>
     function getTopbarTarget() {
         var mailbox = localStorage.getItem('enron_current_mailbox');
@@ -20,6 +21,7 @@
 
     document.addEventListener('DOMContentLoaded', initTopbarLink);
     </script>
+    <!--<![endif]-->
 </head>
 
 <body bgcolor="#ffffff">

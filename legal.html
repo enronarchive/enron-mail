@@ -6,6 +6,7 @@
 
 <LINK REL=stylesheet HREF="/src/mail.css" TYPE="text/css">
 
+<!--[if gte IE 9]><!-->
 <script>
 function getTopbarTarget() {
     var mailbox = localStorage.getItem('enron_current_mailbox');
@@ -23,6 +24,7 @@ function initTopbarLink() {
 
 document.addEventListener('DOMContentLoaded', initTopbarLink);
 </script>
+<!--<![endif]-->
 
 <meta name="keywords" content=" ">
 <!-- <meta http-equiv="Refresh" content="1800"> -->
